@@ -1,0 +1,12 @@
+{
+  "name": "pixel-blade",
+  "version": "1.0.0",
+  "description": "Pixel Blade — 8-Bit Hack & Slash Mobile RPG",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
