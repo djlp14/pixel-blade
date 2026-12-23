@@ -1,4 +1,4 @@
-const CACHE_NAME = "pixel-blade-offline-v1";
+const CACHE_NAME = "pixel-blade-offline-v2";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",

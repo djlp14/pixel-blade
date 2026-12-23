@@ -564,8 +564,20 @@
     justify-content: center;
     padding: 10px;
     overflow-y: auto;
+    touch-action: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
   }
   .overlay.show { display: flex; }
+
+  /* Full-screen fixed modal overlays so HUD/gamepad never shrink or clip the close button on mobile */
+  #gear-modal, #pause-modal, #warp-modal, #victory-modal, #gameover-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+    background: rgba(12, 9, 7, 0.88);
+  }
 
   /* Title Screen */
   #title-screen {
@@ -775,7 +787,8 @@
   .modal-card {
     width: 100%;
     max-width: 680px;
-    max-height: calc(100dvh - 18px);
+    max-height: 100%;
+    margin: auto 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -784,7 +797,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 6px 12px;
+    padding: 7px 12px;
     background: #2b241e;
     border-bottom: 2px solid var(--ui-border);
     flex-shrink: 0;
@@ -797,12 +810,33 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
+  #btn-close-gear {
+    min-width: 36px;
+    height: 34px;
+    font-size: 13px;
+  }
   .modal-body {
     padding: 8px 10px;
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
     display: flex;
     flex-direction: column;
     gap: 7px;
+  }
+  .modal-foot {
+    padding: 8px 10px;
+    background: #241e19;
+    border-top: 2px solid var(--ui-border);
+    flex-shrink: 0;
+  }
+  .modal-foot button {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 13px;
   }
   .equip-top {
     display: flex;
@@ -1539,6 +1573,9 @@
               <button class="px-btn px-btn-green" id="btn-buy-chest">CHEST · 60 G</button>
               <button class="px-btn px-btn-gold" id="btn-buy-epic">HEROIC CHEST · 160 G</button>
             </div>
+          </div>
+          <div class="modal-foot">
+            <button class="px-btn px-btn-gold" id="btn-gear-done">RESUME GAME</button>
           </div>
         </div>
       </div>
@@ -3208,11 +3245,16 @@ function openGearModal(from) {
   Sound.unlock();
   state.gearOpenFrom = from;
   if (from === "play") state.paused = true;
+  state.input.atk = false;
+  state.input.dx = 0;
+  state.input.dy = 0;
   state.newLoot = false;
   document.getElementById("loot-dot").style.display = "none";
   document.getElementById("pause-modal").classList.remove("show");
   document.getElementById("gameover-modal").classList.remove("show");
   document.getElementById("victory-modal").classList.remove("show");
+  const doneBtn = document.getElementById("btn-gear-done");
+  if (doneBtn) doneBtn.textContent = from === "play" ? "RESUME GAME" : (from === "title" ? "DONE" : "BACK");
   document.getElementById("gear-modal").classList.add("show");
   const p = getHeroProgress(state.cls);
   if (!state.selectedItemId || !ITEMS_BY_ID[state.selectedItemId] || ITEMS_BY_ID[state.selectedItemId].cls !== state.cls) {
@@ -5677,11 +5719,19 @@ document.getElementById("btn-cust-reset").addEventListener("click", () => {
   updateTitleDetails();
 });
 
+function toggleGearModalFromHud() {
+  if (document.getElementById("gear-modal").classList.contains("show")) closeGearModal();
+  else openGearModal(state.screen === "play" ? "play" : "title");
+}
 document.getElementById("btn-play").addEventListener("click", startNewRun);
 document.getElementById("btn-title-gear").addEventListener("click", () => openGearModal("title"));
-document.getElementById("btn-gear").addEventListener("click", () => openGearModal(state.screen === "play" ? "play" : "title"));
-document.getElementById("hud-portrait-btn").addEventListener("click", () => openGearModal(state.screen === "play" ? "play" : "title"));
+document.getElementById("btn-gear").addEventListener("click", toggleGearModalFromHud);
+document.getElementById("hud-portrait-btn").addEventListener("click", toggleGearModalFromHud);
 document.getElementById("btn-close-gear").addEventListener("click", closeGearModal);
+document.getElementById("btn-gear-done").addEventListener("click", closeGearModal);
+document.getElementById("gear-modal").addEventListener("click", (ev) => {
+  if (ev.target === ev.currentTarget) closeGearModal();
+});
 document.getElementById("btn-buy-chest").addEventListener("click", () => buyChest(60, 0));
 document.getElementById("btn-buy-epic").addEventListener("click", () => buyChest(160, 2));
 
@@ -5738,7 +5788,7 @@ requestAnimationFrame((ts) => { lastTs = ts; loop(ts); });
 /* Offline PWA Service Worker & Install Prompt */
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {});
   });
 }
 let deferredInstall = null;
